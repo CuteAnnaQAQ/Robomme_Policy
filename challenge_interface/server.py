@@ -31,6 +31,7 @@ class PolicyServer:
         self._host = host
         self._port = port
         self._metadata = metadata or {}
+        self._policy_lock: asyncio.Lock | None = None
 
     def serve_forever(self) -> None:
         print(f"Serving policy on {self._host}:{self._port}...")
@@ -38,6 +39,9 @@ class PolicyServer:
         asyncio.run(self.run())
 
     async def run(self):
+        # Policy（尤其是 LingbotVAPolicy）包含 episode 级状态，所有连接共享同一实例。
+        # 推理可以在线程中执行，但 reset/infer 仍必须严格串行。
+        self._policy_lock = asyncio.Lock()
         async with _server.serve(
             self._handler,
             self._host,
@@ -51,6 +55,8 @@ class PolicyServer:
     async def _handler(self, websocket: _server.ServerConnection):
         print(f"Connection from {websocket.remote_address} opened")
         packer = msgpack_numpy.Packer()
+        if self._policy_lock is None:
+            raise RuntimeError("Policy server has not been initialized")
 
         await websocket.send(packer.pack(self._metadata))
         
@@ -59,10 +65,14 @@ class PolicyServer:
                 inputs = msgpack_numpy.unpackb(await websocket.recv())
                 
                 if inputs.get("reset", False):
-                    self._policy.reset()
+                    async with self._policy_lock:
+                        await asyncio.to_thread(self._policy.reset)
                     await websocket.send(packer.pack({"reset_finished": True}))
                 else:
-                    outputs = self._policy.infer(inputs)
+                    # 模型推理可能长于 WebSocket 的 ping 超时；放到工作线程后，
+                    # asyncio 事件循环仍可正常处理心跳和网络 I/O。
+                    async with self._policy_lock:
+                        outputs = await asyncio.to_thread(self._policy.infer, inputs)
                     await websocket.send(packer.pack(outputs))
 
             except websockets.ConnectionClosed:

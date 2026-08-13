@@ -7,10 +7,14 @@ Basically, You need to implement the `step` and `reset` methods.
 """
 
 
-from typing import Any
+from typing import Any, TYPE_CHECKING
 import numpy as np
-from mme_vla_suite.policies.policy import MME_VLA_Policy as _InnerMMEVLAPolicy
 from typing_extensions import override
+
+from .lingbot_policy import LingbotVAPolicy
+
+if TYPE_CHECKING:
+    from mme_vla_suite.policies.policy import MME_VLA_Policy as _InnerMMEVLAPolicy
 
 
 def pack_state(joint_state: np.ndarray, gripper_state: np.ndarray) -> np.ndarray:
@@ -37,7 +41,7 @@ class MyPolicy_for_CVPR_Challenge(Policy):
 
     """
 
-    def __init__(self, model: _InnerMMEVLAPolicy, **_: Any):
+    def __init__(self, model: "_InnerMMEVLAPolicy", **_: Any):
         """
         Wrap an already-constructed `MME_VLA_Policy`.
 
@@ -95,3 +99,7 @@ class MyPolicy_for_CVPR_Challenge(Policy):
     def reset(self) -> None:
         """Public `reset` interface simply forwards to the wrapped policy."""
         self._inner_policy.reset()
+
+
+# 兼容早期文档中的不同大小写写法。
+LingbotVaPolicy = LingbotVAPolicy

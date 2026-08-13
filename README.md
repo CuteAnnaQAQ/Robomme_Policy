@@ -291,6 +291,9 @@ Details are provided [here](docs/manual_evaluation.md).
 
 We provide a policy-serving example in the [`challenge_interface`](challenge_interface) directory for [RoboMME Challenge](https://robomme.github.io/challenge.html) submission.
 
+For the complete LingBot-VA policy adapter and the three-process Phase-1
+benchmark workflow, see [LingBot-VA on the RoboMME benchmark](challenge_interface/docs/lingbot_robomme_benchmark.md).
+
 We offer three ways for model submission:
 
 1. **Docker-based submission**: see details [here](challenge_interface/docs/submission_guidance_docker.md).

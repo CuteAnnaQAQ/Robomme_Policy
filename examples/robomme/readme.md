@@ -17,6 +17,31 @@ micromamba activate robomme
 python examples/robomme/simple_test.py
 ```
 
+## LingBot-VA smoke test
+
+Start the LingBot server from the LingBot-VA repository:
+
+```bash
+bash evaluation/robomme/launch_server.sh
+```
+
+Then run one `MoveCube` episode and execute one predicted action from this
+repository's RoboMME environment:
+
+```bash
+LINGBOT_HOST=127.0.0.1 LINGBOT_PORT=29536 \
+bash examples/robomme/launch_lingbot_smoke_test.sh
+```
+
+If the two repositories run on different machines, set `LINGBOT_HOST` to the
+LingBot server address and allow TCP port `29536`. The script checks prompt and
+image transfer, finite `(8, F, H)` action output, and acceptance by
+`RoboMME.env.step()`. It does not evaluate task success.
+
+The prompt-aware LingBot client adapter lives beside the evaluator in
+`examples/robomme/lingbot_websocket_client.py`; shared RobotWin/LingBot clients
+are not modified for this integration.
+
 
 ## Structure
 ```
